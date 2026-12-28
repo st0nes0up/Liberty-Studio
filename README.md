@@ -4,7 +4,7 @@ Double-tap either earbud to mute the call microphone. Double-tap again to unmute
 
 **Experimental · Soundcore Liberty 4 NC only · A3947 · 04.88 on both earbuds · build 55f8fd0c-best2500p_ibrt**
 
-V3 was tested on **one pair**. V4 is a development build pending hardware verification. Matching version and build strings cannot establish bootloader or hardware compatibility. An interrupted or incompatible update can permanently disable either or both earbuds. There is no recovery function. **Liberty 5, 5 Pro, 5 Pro Max and all other models are unsupported.**
+V4 was installed and verified on **one pair** using the Linux x64 build. Matching version and build strings cannot establish bootloader or hardware compatibility. An interrupted or incompatible update can permanently disable either or both earbuds. There is no recovery function. **Liberty 5, 5 Pro, 5 Pro Max and all other models are unsupported.**
 
 ## Bluetooth microphone status
 
@@ -50,7 +50,7 @@ The desktop app serves its UI on loopback. Close the tab when done. The server e
 
 ## Verification and source
 
-The V4 image passed offline installation, bootloader and ARM gesture tests. Run `python3 test_hfp.py /path/to/stock.ota` in the firmware folder after building with the Unicorn Python module installed. The test stops at the hands-free command queue and cannot confirm delivery. The Go desktop port was tested with a live Linux settings read and a simulated update receiver. A full live update using these desktop binaries remains untested.
+The V4 image passed offline installation, bootloader and ARM gesture tests. Run `python3 test_hfp.py /path/to/stock.ota` in the firmware folder after building with the Unicorn Python module installed. The test stops at the hands-free command queue and cannot confirm delivery. The Linux app transferred all 41 segments to an A3947 pair. After reboot, an independent readback matched all 210,352 bytes sampled in 834 ranges on the active earbud, including both speech banks and the new Bluetooth callbacks. Windows Bluetooth transfer remains untested.
 
 Run `./release.sh` with Go 1.23 or later and GNU tar. Use `TEST_OTA=/path/to/Liberty-Studio-v4.ota go test -count=1 ./...` to exercise the packet tests against the release image. The read-only `--check` option requires exactly one paired Liberty 4 NC.
 

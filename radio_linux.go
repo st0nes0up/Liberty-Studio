@@ -53,14 +53,32 @@ func dial(addr string, ch byte) socket {
 	ok = true
 	return s
 }
-func (s socket) close()                      { syscall.Close(int(s)) }
-func (s socket) Read(b []byte) (int, error)  { return syscall.Read(int(s), b) }
-func (s socket) Write(b []byte) (int, error) { return syscall.Write(int(s), b) }
+func (s socket) close() { syscall.Close(int(s)) }
+
+// A signal can interrupt RFCOMM syscalls with socket timeouts. Never replay
+// bytes already accepted by the kernel, or retry a device rejection.
+func retryInterrupted(op func() (int, error)) (int, error) {
+	for {
+		n, e := op()
+		if e != syscall.EINTR || n > 0 {
+			return n, e
+		}
+	}
+}
+func (s socket) Read(b []byte) (int, error) {
+	return retryInterrupted(func() (int, error) { return syscall.Read(int(s), b) })
+}
+func (s socket) Write(b []byte) (int, error) {
+	return retryInterrupted(func() (int, error) { return syscall.Write(int(s), b) })
+}
 func (s socket) ready(ms int) bool {
-	var f syscall.FdSet
-	f.Bits[s/64] |= 1 << (s % 64)
-	t := syscall.NsecToTimeval(int64(ms) * 1e6)
-	n, e := syscall.Select(int(s)+1, &f, nil, nil, &t)
+	deadline := time.Now().Add(time.Duration(ms) * time.Millisecond)
+	n, e := retryInterrupted(func() (int, error) {
+		var f syscall.FdSet
+		f.Bits[s/64] |= 1 << (s % 64)
+		t := syscall.NsecToTimeval(max(int64(0), time.Until(deadline).Nanoseconds()))
+		return syscall.Select(int(s)+1, &f, nil, nil, &t)
+	})
 	check(e)
 	return n > 0
 }
