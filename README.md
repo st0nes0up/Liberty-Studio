@@ -1,0 +1,49 @@
+# Liberty Studio
+
+Double-tap either earbud to mute the call microphone. Double-tap again to unmute. The gesture and voice prompts run on the earbuds, so the computer can be disconnected after setup.
+
+**Experimental · Soundcore Liberty 4 NC only · A3947 · 04.88 on both earbuds · build 55f8fd0c-best2500p_ibrt**
+
+Tested on **one pair**. Matching version and build strings cannot establish bootloader or hardware compatibility. An interrupted or incompatible update can permanently disable either or both earbuds. There is no recovery function. **Liberty 5, 5 Pro, 5 Pro Max and all other models are unsupported.**
+
+## Two downloads
+
+1. Choose [Windows x64](https://github.com/st0nes0up/Liberty-Studio/releases/download/v3.0.0/Liberty-Studio-windows-x64.exe) or [Linux x64](https://github.com/st0nes0up/Liberty-Studio/releases/download/v3.0.0/Liberty-Studio-linux-x64.tar.gz).
+2. Download [Liberty-Studio-v3.ota](https://github.com/st0nes0up/Liberty-Studio/releases/download/v3.0.0/Liberty-Studio-v3.ota). Both platforms use the same file.
+
+[Release notes and SHA-256 checksums](https://github.com/st0nes0up/Liberty-Studio/releases/tag/v3.0.0). The app checks the firmware hash before transfer. Binaries are unsigned. The Windows build has **no physical Windows Bluetooth testing**. Linux is the better-tested choice.
+
+## Install
+
+1. Pair and connect the earbuds through your computer’s Bluetooth settings. Use their original name, **soundcore Liberty 4 NC**. Disconnect other hosts and close the Soundcore app. Fully charge both buds and the case.
+2. Run the Windows EXE or extract the Linux archive and run `./Liberty-Studio`. Linux needs BlueZ with `bluetoothctl devices Paired`, RFCOMM and `xdg-open`. Both versions open a local browser window. No phone, account, Python or Go installation is needed.
+3. Choose **Read earbuds**. Export your profile if you want to keep a supported mapping. The settings editor displays V3 defaults for an unsupported table.
+4. Seat both buds firmly in the open, USB-powered case. Select the downloaded OTA, choose **Install / Reflash firmware** and check the selected pair before confirming. The app requires at least three of five bars per bud to start.
+5. Keep the computer awake, leave the case open and wait for the transfer and reboot. If the connection drops during installation, wait for the buds to restart before checking their state. The app never retries installation automatically.
+6. Reconnect and **Read earbuds**. Both stock and V3 show 04.88. An acknowledgement confirms that the update request was accepted. It cannot verify the running code. After an acknowledged install and restart, choose **Use V3 defaults**, check **I installed V3 on this pair**, then **Apply settings**. This replaces the button table, including solo assignments. Further settings changes need only **Apply settings**.
+7. Test on a private call with the **earbud microphone** selected. Have the other end confirm silence and restored audio. If mute fails, use the call app’s own mute. Do not rely on a voice prompt alone for privacy.
+
+![Liberty Studio desktop controls](screenshot.png)
+
+## Default controls
+
+| Gesture | Left | Right |
+|---|---|---|
+| Single tap | Play / pause | Play / pause |
+| Double tap | Toggle mic | Toggle mic |
+| Hold | Speak left, right and case battery | Cycle ANC / off |
+| Triple tap | Previous track | Next track |
+
+Incoming call actions retain priority. Mute silences the Bluetooth call audio sent through the CVSD and mSBC encoders. It doesn't control a laptop mic or update a meeting app’s mute icon. Other audio paths are unverified. Battery levels are estimates and the case value may be stale. Split mode assigns mute to the left and unmute to the right. Voice options include Original, Bright and silent mute changes.
+
+The desktop app serves its UI on loopback. Close the tab when done. The server exits after about four minutes without a heartbeat when idle. Profiles contain the gesture table only. A vendor firmware update may replace these changes.
+
+## Verification and source
+
+The V3 image was installed on one pair with a separate Linux installer. Post-reboot readback matched 209,839 sampled bytes including the control code and both speech banks on the active endpoint. The Go desktop port was tested with a live Linux settings read and a simulated update receiver. A full live update using these desktop binaries remains untested.
+
+Run `./release.sh` with Go 1.23 or later and GNU tar. Use `TEST_OTA=/path/to/Liberty-Studio-v3.ota go test -count=1 ./...` to exercise the packet tests against the release image. The read-only `--check` option requires exactly one paired Liberty 4 NC.
+
+To reproduce the firmware with your own original 04.88 package, install Python 3, FFmpeg, Clang, LLD and LLVM tools. From the firmware directory run `./build.sh` followed by `python3 package.py /path/to/stock.ota`. The builder checks the input digest. Tool versions can affect output. The public installer accepts only the release digest.
+
+Unofficial community project. No affiliation with Soundcore or Anker. The OTA contains modified vendor firmware. The original firmware and trademarks belong to their respective owners.

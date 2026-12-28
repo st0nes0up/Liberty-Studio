@@ -1,0 +1,9 @@
+*.bin
+*.elf
+*.dat
+*.ota
+*.exe
+symbols.txt
+__pycache__/
+Liberty-Studio
+/dist/

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Liberty Studio</title>
+    <link rel="icon" href="/assets/icon.svg" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0e151f;
+        color: #f2f6fa;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        accent-color: #83e7d2;
+      }
+      main {
+        max-width: 1020px;
+        margin: auto;
+        padding: 30px 22px;
+      }
+      header,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        margin-bottom: 20px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 25px;
+        letter-spacing: -0.8px;
+      }
+      h2 {
+        font-size: 19px;
+        margin-bottom: 12px;
+      }
+      small,
+      p,
+      .dim {
+        color: #afc0d3;
+      }
+      small {
+        font-size: 13px;
+      }
+      p {
+        margin: 10px 0 15px;
+      }
+      section,
+      dialog {
+        background: #172231;
+        border: 1px solid #2a3c50;
+        border-radius: 20px;
+        padding: 22px;
+        color: inherit;
+      }
+      section {
+        margin-bottom: 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.55fr 1fr;
+        gap: 16px;
+      }
+      button,
+      select,
+      input::file-selector-button {
+        border: 1px solid #405367;
+        border-radius: 10px;
+        padding: 10px 12px;
+        color: inherit;
+        font: inherit;
+        background: #203145;
+        max-width: 100%;
+      }
+      button,
+      input::file-selector-button {
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #83e7d2;
+      }
+      .primary {
+        background: #83e7d2;
+        color: #11292c;
+        border-color: transparent;
+      }
+      button:disabled,
+      fieldset:disabled {
+        opacity: 0.52;
+        cursor: default;
+      }
+      fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+      }
+      #maps {
+        display: grid;
+        grid-template-columns: auto 1fr 1fr;
+        align-items: center;
+        gap: 12px 8px;
+      }
+      #maps select {
+        width: 100%;
+        min-width: 0;
+      }
+      aside select {
+        display: block;
+        width: 100%;
+        margin: 5px 0 13px;
+      }
+      aside label {
+        display: block;
+        margin: 10px 0;
+      }
+      .push {
+        margin-left: auto;
+      }
+      strong,
+      #status {
+        color: #83e7d2;
+      }
+      #status {
+        margin-top: 12px;
+        overflow-wrap: anywhere;
+      }
+      #status.error,
+      .warn {
+        color: #ffbc93;
+      }
+      #levels {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+      }
+      #pair {
+        flex: 1;
+        min-width: 180px;
+      }
+      #file {
+        max-width: 100%;
+      }
+      progress {
+        width: 100%;
+      }
+      dialog {
+        max-width: min(440px, 95vw);
+      }
+      dialog::backdrop {
+        background: #060d16cc;
+      }
+      @media (max-width: 800px) {
+        .grid {
+          display: block;
+        }
+        main {
+          padding: 16px 10px;
+        }
+        section {
+          padding: 14px;
+        }
+        #maps {
+          font-size: 13px;
+        }
+        #maps select {
+          padding: 10px 2px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="/assets/icon.svg" width="56" alt="" />
+        <div>
+          <h1>Liberty Studio</h1>
+          <small>Liberty 4 NC · A3947</small>
+        </div>
+        <small class="push">V3 · Experimental</small>
+      </header>
+      <section>
+        <div class="row">
+          <select id="pair" aria-label="Paired device"></select
+          ><button id="refresh">Refresh</button
+          ><button id="read" class="primary">Read earbuds</button>
+        </div>
+        <div id="levels"></div>
+        <div id="status" role="status">Looking for paired earbuds…</div>
+        <progress id="progress" max="100" hidden></progress>
+      </section>
+      <fieldset id="controls">
+        <div class="grid">
+          <section>
+            <h2>Gesture controls</h2>
+            <div id="maps">
+              <span></span><strong>Left</strong><strong>Right</strong>
+            </div>
+            <p>
+              Incoming call controls take priority. Mute affects the earbuds’
+              call microphone only.
+            </p>
+            <div class="row">
+              <button id="defaults">Use V3 defaults</button
+              ><button id="save">Export</button><button id="load">Import</button
+              ><input id="import" type="file" accept=".json" hidden />
+            </div>
+          </section>
+          <aside>
+            <section>
+              <h2>Voice &amp; mute</h2>
+              <label
+                >Microphone<select id="mute">
+                  <option value="3">Toggle on double tap</option>
+                  <option value="4">Left mutes · Right unmutes</option>
+                </select></label
+              >
+              <label
+                >Voice<select id="voice">
+                  <option value="3">Original</option>
+                  <option value="4">Bright</option>
+                </select></label
+              >
+              <label
+                ><input id="speak" type="checkbox" checked /> Announce mute
+                changes</label
+              >
+              <button id="preview">▶ Preview voice</button>
+              <label
+                >Noise control cycle<select id="cycle">
+                  <option value="45">ANC / Off</option>
+                  <option value="27">ANC / Transparency</option>
+                  <option value="54">Transparency / Off</option>
+                  <option value="63">All three modes</option>
+                </select></label
+              >
+            </section>
+          </aside>
+        </div>
+        <section class="row">
+          <label
+            ><input id="installed" type="checkbox" /> I installed V3 on this
+            pair</label
+          ><button class="primary push" id="apply">Apply settings</button>
+        </section>
+        <section>
+          <h2>Install or reflash V3</h2>
+          <p>
+            Only for A3947 on 04.88. Both stock and V3 report 04.88. Keep both
+            earbuds charged and seated in the open, USB-powered case. Disconnect
+            other devices and close the Soundcore app.
+          </p>
+          <div class="row">
+            <input
+              id="file"
+              type="file"
+              accept=".ota"
+              aria-label="V3 firmware"
+            /><button class="push" id="flash">
+              Install / Reflash firmware…
+            </button>
+          </div>
+        </section>
+      </fieldset>
+      <small
+        >Local Bluetooth connection · No account required · Unofficial
+        project</small
+      >
+      <dialog id="confirm">
+        <h2>Install V3 on this pair?</h2>
+        <strong id="target"></strong>
+        <p class="warn">
+          Experimental firmware can permanently disable one or both earbuds.
+          Only one pair has been tested. There is no recovery feature.
+        </p>
+        <p>
+          Keep this app open and the computer awake until the pair restarts.
+          Allow several minutes.
+        </p>
+        <div class="row">
+          <button id="cancel">Cancel</button
+          ><button class="primary push" id="install">Install V3</button>
+        </div>
+      </dialog>
+    </main>
+    <script src="/assets/app.js"></script>
+  </body>
+</html>
