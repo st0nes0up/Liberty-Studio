@@ -8,3 +8,5 @@ llvm-objcopy -O binary --only-section=.voicecall controls.elf voicecall.bin
 llvm-objcopy -O binary --only-section=.rolecall controls.elf rolecall.bin
 llvm-nm controls.elf > symbols.txt
 llvm-objcopy -O binary --only-section=.feed controls.elf feed.bin
+llvm-objcopy -O binary --only-section=.connect controls.elf connect.bin
+llvm-objcopy -O binary --only-section=.gain controls.elf gain.bin

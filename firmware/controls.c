@@ -102,8 +102,50 @@ void bind_context(struct pair *p,u8 *scratch) {
     scratch_pcm=scratch;
 }
 static struct pair initial;
-static volatile u32 awaiting;
+static volatile u8 awaiting;
+// Per HFP slot. 0 = unknown, 16 = independently muted by the host.
+static volatile u8 gain[2];
+typedef unsigned char *(*Device)(u32);
+typedef u32 (*AtSend)(void *,const char *);
+static u8 *channel(u32 i) {
+    u8 *dev=((Device)0x0c0aad3du)(i);
+    return *(u8 * volatile *)(dev+0xa4);
+}
+void host_gain(u8 *ch,u32 level) {
+    for(u32 i=0;i<2;++i) if(channel(i)==ch) {
+        if(level>0 && level<=15)gain[i]=level;
+        else if(level==0 && (!current || !current->muted))gain[i]=16;
+    }
+}
+static void notify_mic(u32 state) {
+    if(state!=MUTED && state!=UNMUTED) return;
+    u8 *selected=0;
+    u32 slot=0;
+    for(u32 i=0;i<2;++i) {
+        u8 *ch=channel(i);
+        if(!ch || (ch[0xec]!=6 && ch[0xec]!=7))continue;
+        if(selected)return;
+        selected=ch;slot=i;
+    }
+    if(!selected)return;
+    u32 g=gain[slot];
+    if(state==UNMUTED && g==16)return;
+    // 8 is a midrange fallback only for a host which supplied no gain.
+    u32 level=state==MUTED?0:(g>=1 && g<=15?g:8);
+    char cmd[11]="AT+VGM=0\r";
+    if(level>9){cmd[7]='1';cmd[8]='0'+level-10;cmd[9]='\r';}
+    else cmd[7]='0'+level;
+    ((AtSend)0x0c0f13c9u)(selected,cmd);
+}
+// Preserve the stock speaker report and its return value. Never unmute on connect.
+u32 connected(u8 *ch,u32 volume) {
+    for(u32 i=0;i<2;++i) if(channel(i)==ch) gain[i]=0;
+    u32 rc=((u32(*)(u8*,u32))0x0c0f1391u)(ch,volume);
+    if(current && current->muted && current->active && !awaiting)notify_mic(MUTED);
+    return rc;
+}
 static void speak(u32 index) {
+    notify_mic(index);
     static const u8 prompts[]={0,64,65,4,6,5,66,67,68,69,70,71,72};
     if((index==1 || index==2) && (voice_style()==5 || voice_style()==6))return;
     if(index && index<sizeof(prompts))
@@ -149,6 +191,7 @@ u32 confirmed_mode_prompt(void) {
 
 // Startup state for the primary and peer control handlers.
 void boot_controls(void) {
+    gain[0]=gain[1]=0;
     initial=(struct pair){0,0,255,1,1,0};
     current=&initial;
     scratch_pcm=(u8 *)silence;
@@ -233,6 +276,7 @@ void peer_ack(u32 token,const u8 *p,u32 n) {
             current->muted=current->muted || p[4] || back!=current->toggles;
             current->toggles=back;
             awaiting=0;
+            if(current->muted)notify_mic(MUTED);
         }
         return;
     }

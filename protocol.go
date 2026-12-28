@@ -14,7 +14,7 @@ import (
 )
 
 const model = "soundcore Liberty 4 NC"
-const digest = "a8582c3a7eadfcbbf2787f5774f45ad814d76fb6c9ea614b85a2758701092796"
+const digest = "3b0386683a2563dbf12368de0eb1c23b1291bb8d6fb1819569687757992351ba"
 const defaults = "11661166113211331144114401f201f32d"
 const build = "BEST\x00\x00\x04\x08\x08\x00\x00\x00\x0055f8fd0c-best2500p_ibrt\x00"
 
@@ -127,7 +127,7 @@ func apply(s link, before, next string) State {
 }
 func crc(b []byte) []byte { return le.AppendUint32(nil, crc32.ChecksumIEEE(b)) }
 func image(raw []byte) []byte {
-	require(fmt.Sprintf("%x", sha256.Sum256(raw)) == digest, "Wrong or damaged file. Use Liberty-Studio-v3.ota from v3.0.0.")
+	require(fmt.Sprintf("%x", sha256.Sum256(raw)) == digest, "Wrong or damaged file. Use Liberty-Studio-v4.ota from v4.0.0.")
 	return append(bytes.Clone(raw), make([]byte, ((len(raw)-4+255)&^255)-len(raw))...)
 }
 func frame(op byte, p []byte) []byte {
@@ -209,5 +209,5 @@ func transfer(s link, raw, data []byte, pause func(time.Duration), powerCheck fu
 	ack(exchange(s, 0x88, nil))
 	report(99, "Requesting installation. Wait for reboot before retrying.")
 	ack(exchange(s, 0x92, []byte("BEST")))
-	report(100, "Install acknowledged. Wait for reboot, reconnect and test the controls. V3 cannot be confirmed from the version number.")
+	report(100, "Install acknowledged. Wait for reboot, reconnect and test the controls. V4 cannot be confirmed from the version number.")
 }

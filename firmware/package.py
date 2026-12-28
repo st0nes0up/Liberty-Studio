@@ -47,13 +47,18 @@ assert overlay[0xe6f5c:0xe6f60]==bytes.fromhex('fff752fe')
 overlay[0xe6f5c:0xe6f60]=Path('voicecall.bin').read_bytes()
 assert image[0xe6dc0:0xe6dc4]==bytes.fromhex('38f062fb')
 overlay[0xe6dc0:0xe6dc4]=Path('feed.bin').read_bytes()
-assert len(overlay)<0x1c1000
-overlay.extend(bytes([255])*(0x1c1000-len(overlay)))
+for at,expected,section in [(0x98f40,'48f026fa','connect'),(0xca8a4,'84f8ee30','gain')]:
+    patch=Path(section+'.bin').read_bytes()
+    assert len(patch)==4 and overlay[at:at+4]==bytes.fromhex(expected)
+    overlay[at:at+4]=patch
+assert len(overlay)<0x1c0800
+overlay.extend(bytes([255])*(0x1c0800-len(overlay)))
 overlay.extend(Path('controls.bin').read_bytes())
 overlay.extend(bytes([255])*(0x1c2000-len(overlay)))
 overlay.extend(Path('voice.dat').read_bytes())
 overlay.extend(bytes((-len(overlay))%4))
 overlay.extend(Path('bright.dat').read_bytes())
+overlay.extend(b"Liberty Studio V4 HFP".ljust(256,b"\xff"))
 overlay.extend(bytes([255])*((tail-len(overlay))%256))
 for p in (12,0x9cd0):
     assert struct.unpack_from('<I',overlay,p)[0]==0x2c010000+tail
@@ -85,4 +90,4 @@ def build(stock):
 if __name__=='__main__':
     data,app=build(sys.argv[1])
     print(hashlib.sha256(data).hexdigest())
-    Path('Liberty-Studio-v3.ota').write_bytes(data)
+    Path('Liberty-Studio-v4.ota').write_bytes(data)
