@@ -49,7 +49,7 @@ function show(h) {
     )
   )
     throw Error(
-      "Nonstandard controls. V4 defaults shown. Applying replaces your button table.",
+      "Nonstandard controls. 1.0.0 defaults shown. Applying replaces your button table.",
     );
   maps.forEach((s, i) => (s.value = p[i * 2 + 1] & 15));
   $("mute").value = p[7] >> 4;
@@ -141,14 +141,14 @@ $("read").onclick = () =>
         .join("  ·  ") + "  ·  04.88";
     show(current);
     say(
-      "A3947 connected. First install? After reboot, read again, select V4 defaults and apply.",
+      "A3947 connected. First install? After reboot, read again, select 1.0.0 defaults and apply.",
     );
   });
 $("apply").onclick = () =>
   run(async () => {
     say("Writing settings…");
     const d = await api("apply", {
-      "X-Confirm": "V4",
+      "X-Confirm": "1.0.0",
       "X-Before": current,
       "X-Next": profile(),
     });
@@ -157,11 +157,11 @@ $("apply").onclick = () =>
   });
 $("defaults").onclick = () => {
   show(base);
-  say("V4 defaults selected. Apply to save them on your pair.");
+  say("1.0.0 defaults selected. Apply to save them on your pair.");
 };
 $("save").onclick = () => {
   const link = document.createElement("a");
-  link.download = "Liberty-V4.json";
+  link.download = "Liberty-1.0.0.json";
   link.href =
     "data:application/json," +
     encodeURIComponent(JSON.stringify({ profile: profile() }));
@@ -172,7 +172,7 @@ $("import").onchange = () =>
   run(async () => {
     const f = $("import").files[0];
     $("import").value = "";
-    if (!f || f.size > 1024) throw Error("Choose a V4 profile.");
+    if (!f || f.size > 1024) throw Error("Choose a 1.0.0 profile.");
     show(JSON.parse(await f.text()).profile);
     say("Profile loaded. Apply to save it.");
   });
@@ -192,15 +192,15 @@ $("install").onclick = () =>
   run(async () => {
     $("confirm").close();
     const f = $("file").files[0];
-    if (!f || f.size !== 1314614)
-      throw Error("Choose Liberty-Studio-v4.ota from v4.0.0.");
+    if (!f || f.size !== 1319144)
+      throw Error("Choose Liberty-Studio-1.0.0.ota from v1.0.0.");
     flashing = true;
     $("progress").value = 0;
     $("progress").hidden = false;
-    say("Checking V4 package…");
+    say("Checking 1.0.0 package…");
     window.scrollTo(0, 0);
     reset();
-    const r = await api("flash", { "X-Confirm": "INSTALL-V4" }, f);
+    const r = await api("flash", { "X-Confirm": "INSTALL-1.0.0" }, f);
     say(r.Message);
   });
 window.onbeforeunload = (e) => {

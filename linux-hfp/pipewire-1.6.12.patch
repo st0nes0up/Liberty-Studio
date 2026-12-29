@@ -1,0 +1,117 @@
+--- a/spa/plugins/bluez5/defs.h
++++ b/spa/plugins/bluez5/defs.h
+@@ -516,6 +516,7 @@
+ 
+ 	/** Device freed */
+ 	void (*destroy) (void *data);
++	void (*liberty_mute) (void *data, bool muted);
+ };
+ 
+ struct media_codec;
+--- a/spa/plugins/bluez5/backend-native.c
++++ b/spa/plugins/bluez5/backend-native.c
+@@ -1384,7 +1384,13 @@
+ 		}
+ 	} else if (sscanf(buf, "AT+VGM=%u", &gain) == 1) {
+ 		if (gain <= SPA_BT_VOLUME_HS_MAX) {
+-			if (!rfcomm->broken_mic_hw_volume)
++			const char *target = getenv("LIBERTY_STUDIO_HFP_ADDRESS");
++            if (target && rfcomm->device && rfcomm->device->address &&
++                spa_streq(target, rfcomm->device->address)) {
++                /* This device reports hardware mute as HFP mic gain. Preserve
++                 * the host recording level instead of overwriting it. */
++                spa_bt_device_emit(rfcomm->device, liberty_mute, 0, gain == 0);
++            } else if (!rfcomm->broken_mic_hw_volume)
+ 				rfcomm_emit_volume_changed(rfcomm, SPA_BT_VOLUME_ID_RX, gain);
+ 			rfcomm_send_reply(rfcomm, "OK");
+ 		} else {
+--- a/spa/plugins/bluez5/bluez5-device.c
++++ b/spa/plugins/bluez5/bluez5-device.c
+@@ -137,6 +137,7 @@
+ 
+ struct impl {
+ 	struct spa_handle handle;
++	bool liberty_muted;
+ 	struct spa_device device;
+ 
+ 	struct spa_log *log;
+@@ -282,6 +283,11 @@
+ 	node->transport = NULL;
+ }
+ 
++static bool liberty_gate(const struct impl *impl, const struct node *node)
++{
++    return impl->liberty_muted && node == &impl->nodes[DEVICE_ID_SOURCE];
++}
++
+ static void emit_node_props(struct impl *this, struct node *node, bool full)
+ {
+ 	struct spa_event *event;
+@@ -305,8 +311,8 @@
+ 				SPA_TYPE_Id, node->n_channels, node->channels));
+ 	if (full) {
+ 		spa_pod_builder_add(&b,
+-			SPA_PROP_mute, SPA_POD_Bool(node->mute),
+-			SPA_PROP_softMute, SPA_POD_Bool(node->mute),
++			SPA_PROP_mute, SPA_POD_Bool(node->mute || liberty_gate(this, node)),
++			SPA_PROP_softMute, SPA_POD_Bool(node->mute || liberty_gate(this, node)),
+ 			SPA_PROP_latencyOffsetNsec, SPA_POD_Long(node->latency_offset),
+ 			0);
+ 	}
+@@ -1761,6 +1767,22 @@
+ 	this->bt_dev = NULL;
+ }
+ 
++static int node_set_mute(struct impl *this, struct node *node, bool mute);
++static void liberty_mute(void *userdata, bool muted)
++{
++    struct impl *this = userdata;
++    struct node *node = &this->nodes[DEVICE_ID_SOURCE];
++    this->liberty_muted = muted;
++    if (!node->active)
++        return;
++    /* The independent software mute stays in node->mute across gestures. */
++    node->save = false;
++    node_set_mute(this, node, node->mute);
++    this->info.change_mask |= SPA_DEVICE_CHANGE_MASK_PARAMS;
++    this->params[IDX_Route].flags ^= SPA_PARAM_INFO_SERIAL;
++    emit_info(this, false);
++}
++
+ static const struct spa_bt_device_events bt_dev_events = {
+ 	SPA_VERSION_BT_DEVICE_EVENTS,
+ 	.connected = device_connected,
+@@ -1770,6 +1792,7 @@
+ 	.device_set_changed = device_set_changed,
+ 	.switch_profile = device_switch_profile,
+ 	.destroy = device_destroy,
++	.liberty_mute = liberty_mute,
+ };
+ 
+ static int impl_add_listener(void *object,
+@@ -2623,7 +2646,7 @@
+ 		spa_pod_builder_push_object(b, &f[1], SPA_TYPE_OBJECT_Props, id);
+ 
+ 		spa_pod_builder_prop(b, SPA_PROP_mute, 0);
+-		spa_pod_builder_bool(b, node->mute);
++		spa_pod_builder_bool(b, node->mute || liberty_gate(this, node));
+ 
+ 		spa_pod_builder_prop(b, SPA_PROP_channelVolumes,
+ 			(t_volume && t_volume->active) ? SPA_POD_PROP_FLAG_HARDWARE : 0);
+@@ -2648,7 +2671,7 @@
+ 		spa_pod_builder_pop(b, &f[1]);
+ 
+ 		spa_pod_builder_prop(b, SPA_PARAM_ROUTE_save, 0);
+-		spa_pod_builder_bool(b, node->save);
++		spa_pod_builder_bool(b, node->save && !liberty_gate(this, node));
+ 
+ 		spa_pod_builder_prop(b, SPA_PARAM_ROUTE_profile, 0);
+ 		spa_pod_builder_int(b, profile);
+@@ -2977,6 +3000,7 @@
+ 
+ 	changed = (node->mute != mute);
+ 	node->mute = mute;
++	mute = mute || liberty_gate(this, node);
+ 
+ 	spa_pod_builder_init(&b, buffer, sizeof(buffer));
+ 	spa_pod_builder_push_object(&b, &f[0],

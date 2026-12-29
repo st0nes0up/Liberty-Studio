@@ -58,7 +58,7 @@ overlay.extend(bytes([255])*(0x1c2000-len(overlay)))
 overlay.extend(Path('voice.dat').read_bytes())
 overlay.extend(bytes((-len(overlay))%4))
 overlay.extend(Path('bright.dat').read_bytes())
-overlay.extend(b"Liberty Studio V4 HFP".ljust(256,b"\xff"))
+overlay.extend(b"Liberty Studio 1.0.0 HFP".ljust(256,b"\xff"))
 overlay.extend(bytes([255])*((tail-len(overlay))%256))
 for p in (12,0x9cd0):
     assert struct.unpack_from('<I',overlay,p)[0]==0x2c010000+tail
@@ -90,4 +90,4 @@ def build(stock):
 if __name__=='__main__':
     data,app=build(sys.argv[1])
     print(hashlib.sha256(data).hexdigest())
-    Path('Liberty-Studio-v4.ota').write_bytes(data)
+    Path('Liberty-Studio-1.0.0.ota').write_bytes(data)

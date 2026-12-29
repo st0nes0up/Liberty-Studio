@@ -191,7 +191,7 @@
           <h1>Liberty Studio</h1>
           <small>Liberty 4 NC · A3947</small>
         </div>
-        <small class="push">V4 · Experimental</small>
+        <small class="push">Version 1.0.0</small>
       </header>
       <section>
         <div class="row">
@@ -211,11 +211,11 @@
               <span></span><strong>Left</strong><strong>Right</strong>
             </div>
             <p>
-              Incoming call controls take priority. V4 silences the earbud mic and reports mute over Bluetooth HFP.
+              Incoming call controls take priority. 1.0.0 silences the earbud mic and reports mute over Bluetooth HFP.
               System icons and gain changes depend on the host.
             </p>
             <div class="row">
-              <button id="defaults">Use V4 defaults</button
+              <button id="defaults">Use 1.0.0 defaults</button
               ><button id="save">Export</button><button id="load">Import</button
               ><input id="import" type="file" accept=".json" hidden />
             </div>
@@ -253,14 +253,14 @@
         </div>
         <section class="row">
           <label
-            ><input id="installed" type="checkbox" /> I installed V4 on this
+            ><input id="installed" type="checkbox" /> I installed 1.0.0 on this
             pair</label
           ><button class="primary push" id="apply">Apply settings</button>
         </section>
         <section>
-          <h2>Install or reflash V4</h2>
+          <h2>Install or reflash 1.0.0</h2>
           <p>
-            Only for A3947 on 04.88. Both stock and V4 report 04.88. Keep both
+            Only for A3947 on 04.88. Both stock and 1.0.0 report 04.88. Keep both
             earbuds charged and seated in the open, USB-powered case. Disconnect
             other devices and close the Soundcore app.
           </p>
@@ -269,7 +269,7 @@
               id="file"
               type="file"
               accept=".ota"
-              aria-label="V4 firmware"
+              aria-label="1.0.0 firmware"
             /><button class="push" id="flash">
               Install / Reflash firmware…
             </button>
@@ -281,10 +281,10 @@
         project</small
       >
       <dialog id="confirm">
-        <h2>Install V4 on this pair?</h2>
+        <h2>Install 1.0.0 on this pair?</h2>
         <strong id="target"></strong>
         <p class="warn">
-          Experimental firmware can permanently disable one or both earbuds.
+          Custom firmware can permanently disable one or both earbuds.
           Only one pair has been tested. There is no recovery feature.
         </p>
         <p>
@@ -293,7 +293,7 @@
         </p>
         <div class="row">
           <button id="cancel">Cancel</button
-          ><button class="primary push" id="install">Install V4</button>
+          ><button class="primary push" id="install">Install 1.0.0</button>
         </div>
       </dialog>
     </main>

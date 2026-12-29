@@ -158,3 +158,17 @@ assert sent==[(ch,b'AT+VGS=7\r'),(ch,b'AT+VGM=0\r')],sent
 inbound(11);tap(8)
 assert sent[-1]==(ch,b'AT+VGM=11\r')
 print('15 gain levels, mute echo, independent host zero, muted and live reconnect passed')
+
+# Stop at the original play/pause handler. Check both gesture slots.
+play_events = []
+def play(c, addr, size, data):
+    play_events.append(addr)
+    c.reg_write(UC_ARM_REG_PC, c.reg_read(UC_ARM_REG_LR))
+cpu.hook_add(UC_HOOK_CODE, play, begin=base+0x110a64, end=base+0x110a64)
+for status in (6, 8, 9, 18):
+    cpu.mem_write(dev+0xa8, cases[status])
+    for side in (4,8):
+        play_events.clear()
+        run('ui_event',side,8)
+        assert len(play_events)==1, (status, side)
+print("Single taps reached the play/pause handler in music and hands-free modes")

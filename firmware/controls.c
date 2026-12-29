@@ -14,6 +14,13 @@ static u32 route(struct pair *p, u32 side, u32 event, u32 status) {
     if (side!=LEFT_KEY && side!=RIGHT_KEY) return STOCK;
     // Keep every stock branch which already issues a call command.
     // 6 and 18 reach normal dispatch. 8 and 9 ignore a double press.
+    // A hands-free audio stream can suppress ordinary media gestures.
+    // Dispatch only configured play/pause where stock ignores a single tap.
+    if (event==SINGLE && (status==8 || status==9) &&
+            (buttons[side==LEFT_KEY?1:3]&15)==6) {
+        ((void(*)(u32))0x0c120b6du)(6);
+        return 4;
+    }
     if (event==DOUBLE && (status==6 || status==8 || status==9 || status==18)) {
         u32 left=side==LEFT_KEY;
         u32 action=buttons[left?5:7]&15;

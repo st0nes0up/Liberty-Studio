@@ -52,18 +52,18 @@ func TestGuards(t *testing.T) {
 	}
 }
 func TestTransfer(t *testing.T) {
-	raw := make([]byte, 1314614)
+	raw := make([]byte, 1319144)
 	for i := range raw {
 		raw[i] = byte(i)
 	}
-	data := append(bytes.Clone(raw), make([]byte, 202)...)
+	data := append(bytes.Clone(raw), make([]byte, 24)...)
 	if path := os.Getenv("TEST_OTA"); path != "" {
 		var e error
 		raw, e = os.ReadFile(path)
 		check(e)
 		data = image(raw)
 	}
-	if len(data) != 1314816 {
+	if len(data) != 1319168 {
 		t.Fatal(len(data))
 	}
 	for _, accept := range []byte{0, 1} {

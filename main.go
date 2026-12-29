@@ -80,10 +80,10 @@ func (a *server) serve(w http.ResponseWriter, r *http.Request) {
 			out.Encode(status(s))
 			return
 		}
-		require(r.Header.Get("X-Confirm") == "V4", "Confirm V4 first")
+		require(r.Header.Get("X-Confirm") == "1.0.0", "Confirm 1.0.0 first")
 		out.Encode(apply(s, r.Header.Get("X-Before"), r.Header.Get("X-Next")))
 	case "/flash":
-		require(r.Header.Get("X-Confirm") == "INSTALL-V4", "Confirmation required")
+		require(r.Header.Get("X-Confirm") == "INSTALL-1.0.0", "Confirmation required")
 		a.report(0, "Checking package and battery")
 		raw, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 1400000))
 		check(e)

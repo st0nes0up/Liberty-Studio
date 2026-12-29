@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+file="$XDG_RUNTIME_DIR/liberty-hfp.env"
+: >"$file"
+cd "$HOME/.local/share/liberty-studio/linux-hfp"
+if sha256sum --status -c original.sha256 && [ -r spa/bluez5/libspa-bluez5.so ]; then
+ printf 'SPA_PLUGIN_DIR=%s/spa:/usr/lib/spa-0.2\n' "$PWD" >"$file"
+fi
