@@ -86,12 +86,17 @@ func ask(s link, g, c byte, p []byte) []byte {
 type State struct {
 	Left, Right, Case int
 	Profile           string
+	Listening
 }
 
-func status(s link) State {
+func status(s link) State { return parseState(snapshot(s)) }
+func snapshot(s link) []byte {
 	d := ask(s, 1, 1, nil)
 	require(len(d) == 159 && d[1] == 1 && string(d[6:20]) == "04.8804.883947", "Connect both Liberty 4 NC A3947 earbuds running 04.88")
-	return State{int(d[2]), int(d[3]), int(d[139]), hex.EncodeToString(d[109:126])}
+	return d
+}
+func parseState(d []byte) State {
+	return State{int(d[2]), int(d[3]), int(d[139]), hex.EncodeToString(d[109:126]), listening(d)}
 }
 func power(addr string, minLevel int) {
 	s := dial(addr, 15)

@@ -1,5 +1,21 @@
 # Liberty Studio
 
+**Desktop 1.1.0 · Linux and Windows x64**
+
+[Download Linux](https://github.com/st0nes0up/Liberty-Studio/releases/download/v1.1.0/Liberty-Studio-linux-x64.tar.gz) · [Download Windows](https://github.com/st0nes0up/Liberty-Studio/releases/download/v1.1.0/Liberty-Studio-windows-x64.exe) · [Release notes and checksums](https://github.com/st0nes0up/Liberty-Studio/releases/tag/v1.1.0)
+
+Connect both earbuds, launch the app and choose **Read earbuds**. Battery, noise control and EQ use the existing Bluetooth connection. No firmware installation is needed for these controls. If you already have Liberty Studio firmware 1.0.0, keep it.
+
+![Liberty Studio with sample battery readings and an example device address](screenshot.png)
+
+## Listening controls
+
+- **Battery** shows both earbuds in 20% steps and the last known case charge. After the first read, the visible tab checks every minute. Keep one controller open at a time.
+- **Noise control** switches immediately between ANC, Off and Transparency. Adaptive adjusts automatically. Buttons 1–5 select manual ANC from lightest to strongest.
+- **Equalizer** adjusts eight bands from 100 Hz to 12.8 kHz in 0.1 dB steps within ±6 dB. **My EQ** loads the included −4, −1, 0, 0, +2, +3, −6, 0 dB curve. **Previous** loads a second fixed tuning. **Flat** zeros all bands. **Read EQ** discards your draft. **Apply EQ** sends the curve and checks it against a fresh reading. Disable HearID first.
+
+## Optional microphone firmware
+
 Double-tap either earbud to mute the call microphone. Double-tap again to unmute. The gesture and voice prompts run on the earbuds, so the computer can be disconnected after setup.
 
 **Soundcore Liberty 4 NC only · A3947 · 04.88 on both earbuds · build 55f8fd0c-best2500p_ibrt**
@@ -18,14 +34,13 @@ All 15 custom voice prompts use a female voice, including “Mic muted” and �
 
 If both HFP connections are active, 1.0.0 skips host signaling to avoid changing the wrong device. A muted reconnect reports mute again while the earbud state is retained. Reconnection alone never sends an unmute. On explicit unmute, 1.0.0 uses the latest nonzero HFP gain received during this connection, or 8 of 15 if unknown. A host that interprets this as gain may change your recording level. An independent host mute can remain active. Power cycling can reset on-bud state.
 
-## Two downloads
+## Optional firmware download
 
-1. Choose [Windows x64](https://github.com/st0nes0up/Liberty-Studio/releases/download/v1.0.0/Liberty-Studio-windows-x64.exe) or [Linux x64](https://github.com/st0nes0up/Liberty-Studio/releases/download/v1.0.0/Liberty-Studio-linux-x64.tar.gz).
-2. Download [Liberty-Studio-1.0.0.ota](https://github.com/st0nes0up/Liberty-Studio/releases/download/v1.0.0/Liberty-Studio-1.0.0.ota). Both platforms use the same file.
-
-[Release notes and SHA-256 checksums](https://github.com/st0nes0up/Liberty-Studio/releases/tag/v1.0.0). The app checks the firmware hash before transfer. Binaries are unsigned. The Windows build has **no physical Windows Bluetooth testing**. Linux is the better-tested choice.
+Only for custom gestures and microphone features. Download [Liberty-Studio-1.0.0.ota](https://github.com/st0nes0up/Liberty-Studio/releases/download/v1.0.0/Liberty-Studio-1.0.0.ota) from the [firmware release](https://github.com/st0nes0up/Liberty-Studio/releases/tag/v1.0.0). Both desktop builds use this file. The app checks its hash before transfer. Binaries are unsigned.
 
 ## Install
+
+For listening controls only, stop after step 3. Steps 4–7 install optional custom firmware and carry a risk of permanent damage.
 
 1. Pair and connect the earbuds through your computer’s Bluetooth settings. Use their original name, **soundcore Liberty 4 NC**. Disconnect other hosts and close the Soundcore app. Fully charge both buds and the case.
 2. Run the Windows EXE or extract the Linux archive and run `./Liberty-Studio`. Linux needs BlueZ with `bluetoothctl devices Paired`, RFCOMM and `xdg-open`. Both versions open a local browser window. No phone, account, Python or Go installation is needed.
@@ -34,8 +49,6 @@ If both HFP connections are active, 1.0.0 skips host signaling to avoid changing
 5. Keep the computer awake, leave the case open and wait for the transfer and reboot. If the connection drops during installation, wait for the buds to restart before checking their state. The app never retries installation automatically.
 6. Reconnect and **Read earbuds**. Stock and Liberty Studio both show 04.88. An acknowledgement confirms that the update request was accepted. It cannot verify the running code. After an acknowledged install and restart, choose **Use 1.0.0 defaults**, check **I installed 1.0.0 on this pair**, then **Apply settings**. This replaces the button table, including solo assignments. Further settings changes need only **Apply settings**.
 7. Test on a private call with the **earbud microphone** selected. Have the other end confirm silence and restored audio. If mute fails, use the call app’s own mute. Do not rely on a voice prompt alone for privacy.
-
-![Liberty Studio desktop controls](screenshot.png)
 
 ## Default controls
 
@@ -51,6 +64,8 @@ Incoming call actions retain priority. Mute silences the Bluetooth call audio se
 The desktop app serves its UI on loopback. Close the tab when done. The server exits after about four minutes without a heartbeat when idle. Profiles contain the gesture table only. A vendor firmware update may replace these changes.
 
 ## Verification and source
+
+Desktop 1.1.0 was tested against one Linux Bluetooth pair for status, EQ and Adaptive ANC. Manual levels and mode selection have automated packet tests. The Windows executable was launched under Wine with simulated device responses. Physical Windows Bluetooth is untested. The A3947 packet layout and EQ compensation parameters were checked against [OpenSCQ30 v2.13.0](https://github.com/Oppzippy/OpenSCQ30/tree/v2.13.0/lib/src/devices/soundcore/a3947). The desktop app uses its own Go Bluetooth implementation.
 
 The 1.0.0 image passed offline installation, bootloader and ARM gesture tests. Run `python3 test_hfp.py /path/to/stock.ota` in the firmware folder after building with the Unicorn Python module installed. The test stops at the hands-free command queue and cannot confirm delivery. The Linux app transferred all 41 segments of 1.0.0 to an A3947 pair. After reboot, 215,640 bytes across 854 ranges matched the image on the active earbud, including all control code and both voice banks. The Bluetooth status feature was verified on Linux with the optional plugin on the prior build. Double taps changed the OS mute flag while the microphone gain stayed at 100%. Windows Bluetooth transfer remains untested.
 

@@ -82,6 +82,14 @@ func (a *server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		require(r.Header.Get("X-Confirm") == "1.0.0", "Confirm 1.0.0 first")
 		out.Encode(apply(s, r.Header.Get("X-Before"), r.Header.Get("X-Next")))
+	case "/sound":
+		var change soundChange
+		raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 512))
+		check(err)
+		check(json.Unmarshal(raw, &change))
+		s := dial(addr, 15)
+		defer s.close()
+		out.Encode(setSound(s, change))
 	case "/flash":
 		require(r.Header.Get("X-Confirm") == "INSTALL-1.0.0", "Confirmation required")
 		a.report(0, "Checking package and battery")

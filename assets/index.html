@@ -164,6 +164,79 @@
       dialog::backdrop {
         background: #060d16cc;
       }
+      #levels > div {
+        flex: 1;
+        min-width: 85px;
+      }
+      #levels progress {
+        height: 10px;
+        display: block;
+        margin-top: 5px;
+      }
+      #levels strong {
+        float: right;
+      }
+      #sound {
+        display: grid;
+        grid-template-columns: 2fr 3fr;
+        gap: 16px;
+      }
+      #sound section {
+        min-width: 0;
+      }
+      #noise .row {
+        gap: 6px;
+        margin-top: 12px;
+      }
+      #noise button {
+        flex: 1;
+        padding: 9px 5px;
+      }
+      #noise button[aria-pressed="true"] {
+        background: #83e7d2;
+        color: #11292c;
+      }
+      #bands {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        margin: 14px 0 18px;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      #bands label {
+        display: grid;
+        justify-items: center;
+        gap: 7px;
+        min-width: 0;
+      }
+      #bands output {
+        color: #83e7d2;
+      }
+      #bands input {
+        writing-mode: vertical-lr;
+        direction: rtl;
+        height: 112px;
+        width: 24px;
+        cursor: pointer;
+      }
+      #sound h2 {
+        margin: 0;
+      }
+      #sound small {
+        display: block;
+        margin-top: 6px;
+      }
+      #eqActions {
+        gap: 7px;
+      }
+      #eqActions button {
+        padding: 8px 10px;
+      }
+      @media (max-width: 900px) {
+        #sound {
+          display: block;
+        }
+      }
       @media (max-width: 800px) {
         .grid {
           display: block;
@@ -191,7 +264,7 @@
           <h1>Liberty Studio</h1>
           <small>Liberty 4 NC · A3947</small>
         </div>
-        <small class="push">Version 1.0.0</small>
+        <small class="push">App 1.1.0 · Firmware 1.0.0</small>
       </header>
       <section>
         <div class="row">
@@ -200,19 +273,59 @@
           ><button id="read" class="primary">Read earbuds</button>
         </div>
         <div id="levels"></div>
+        <small id="stamp"></small>
         <div id="status" role="status">Looking for paired earbuds…</div>
         <progress id="progress" max="100" hidden></progress>
       </section>
       <fieldset id="controls">
+        <fieldset id="sound" disabled>
+          <section id="noise">
+            <h2>Noise control</h2>
+            <small id="activeMode">Read earbuds to see the current mode.</small>
+            <div class="row">
+              <button data-mode="anc">ANC on</button>
+              <button data-mode="off">Off</button>
+              <button data-mode="transparency">Transparency</button>
+            </div>
+            <div class="row">
+              <button data-mode="adaptive">Adaptive</button>
+            </div>
+            <div class="row" aria-label="Manual ANC level" role="group">
+              <button data-mode="1">1</button><button data-mode="2">2</button>
+              <button data-mode="3">3</button><button data-mode="4">4</button>
+              <button data-mode="5">5</button>
+            </div>
+            <small
+              >1 is lightest. 5 is strongest. Changes take effect
+              immediately.</small
+            >
+          </section>
+          <section>
+            <div class="row">
+              <h2>Equalizer</h2>
+              <small class="push">Frequency (Hz) · Gain (dB)</small>
+            </div>
+            <div id="bands"></div>
+            <div id="eqActions" class="row">
+              <button id="myEq">My EQ</button
+              ><button id="previous">Previous</button>
+              <button id="flat">Flat</button
+              ><button id="readEq">Read EQ</button>
+              <button id="applyEq" class="primary push">Apply EQ</button>
+            </div>
+            <small id="eqNote">Read earbuds to load the current curve.</small>
+          </section>
+        </fieldset>
         <div class="grid">
           <section>
-            <h2>Gesture controls</h2>
+            <h2>Gesture controls · Firmware 1.0.0</h2>
             <div id="maps">
               <span></span><strong>Left</strong><strong>Right</strong>
             </div>
             <p>
-              Incoming call controls take priority. 1.0.0 silences the earbud mic and reports mute over Bluetooth HFP.
-              System icons and gain changes depend on the host.
+              Incoming call controls take priority. 1.0.0 silences the earbud
+              mic and reports mute over Bluetooth HFP. System icons and gain
+              changes depend on the host.
             </p>
             <div class="row">
               <button id="defaults">Use 1.0.0 defaults</button
@@ -260,9 +373,9 @@
         <section>
           <h2>Install or reflash 1.0.0</h2>
           <p>
-            Only for A3947 on 04.88. Both stock and 1.0.0 report 04.88. Keep both
-            earbuds charged and seated in the open, USB-powered case. Disconnect
-            other devices and close the Soundcore app.
+            Only for A3947 on 04.88. Both stock and 1.0.0 report 04.88. Keep
+            both earbuds charged and seated in the open, USB-powered case.
+            Disconnect other devices and close the Soundcore app.
           </p>
           <div class="row">
             <input
@@ -284,8 +397,8 @@
         <h2>Install 1.0.0 on this pair?</h2>
         <strong id="target"></strong>
         <p class="warn">
-          Custom firmware can permanently disable one or both earbuds.
-          Only one pair has been tested. There is no recovery feature.
+          Custom firmware can permanently disable one or both earbuds. Only one
+          pair has been tested. There is no recovery feature.
         </p>
         <p>
           Keep this app open and the computer awake until the pair restarts.

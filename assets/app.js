@@ -79,6 +79,13 @@ function lock() {
 function reset() {
   current = "";
   $("levels").replaceChildren();
+  $("stamp").textContent = "";
+  $("sound").disabled = true;
+  $("applyEq").disabled = false;
+  $("activeMode").textContent = "Read earbuds to see the current mode.";
+  noiseButtons.forEach((b) => b.removeAttribute("aria-pressed"));
+  curve(flat, "Read earbuds to load the current curve.");
+  dirty = false;
   $("installed").checked = false;
   show(base);
   lock();
@@ -132,17 +139,9 @@ $("read").onclick = () =>
     say("Reading earbuds…");
     const d = await api("read");
     current = d.Profile;
-    $("levels").textContent =
-      ["Left", "Right", "Case (last known)"]
-        .map((k) => {
-          const n = d[k.split(" ")[0]];
-          return k + " " + (n <= 5 ? n * 20 + "%" : "unknown");
-        })
-        .join("  ·  ") + "  ·  04.88";
+    updateSound(d, true);
     show(current);
-    say(
-      "A3947 connected. First install? After reboot, read again, select 1.0.0 defaults and apply.",
-    );
+    say("Connected. Sound controls are ready.");
   });
 $("apply").onclick = () =>
   run(async () => {
@@ -153,6 +152,7 @@ $("apply").onclick = () =>
       "X-Next": profile(),
     });
     current = d.Profile;
+    updateSound(d);
     say("Settings saved and verified.");
   });
 $("defaults").onclick = () => {
@@ -220,4 +220,147 @@ setInterval(async () => {
     if (!busy) say("Session closed. Reopen Liberty Studio.", true);
   }
 }, 2000);
+
+const flat = Array(8).fill(0);
+const myEQ = [-40, -10, 0, 0, 20, 30, -60, 0];
+const previousEQ = [-44, -7, 0, 0, 22, 27, -58, 0];
+const noiseButtons = [...document.querySelectorAll("[data-mode]")];
+let dirty = false,
+  hearID = false;
+const bands = ["100", "200", "400", "800", "1.6k", "3.2k", "6.4k", "12.8k"].map(
+  (freq) => {
+    const box = document.createElement("label");
+    const input = Object.assign(document.createElement("input"), {
+      type: "range",
+      min: -60,
+      max: 60,
+      step: 1,
+      value: 0,
+    });
+    input.setAttribute("aria-label", freq + " Hz");
+    const value = document.createElement("output");
+    const paint = () => {
+      value.textContent = (+input.value > 0 ? "+" : "") + +input.value / 10;
+      input.setAttribute("aria-valuetext", value.textContent + " dB");
+    };
+    input.oninput = () => {
+      dirty = true;
+      $("applyEq").disabled = hearID;
+      paint();
+      $("eqNote").textContent = "Unsaved curve. Choose Apply EQ to send it.";
+    };
+    box.append(value, input, freq);
+    $("bands").append(box);
+    return { input, paint };
+  },
+);
+function curve(gains, note) {
+  bands.forEach(({ input, paint }, i) => {
+    input.value = gains[i];
+    paint();
+  });
+  $("eqNote").textContent = note;
+}
+function updateSound(d, force = false) {
+  $("sound").disabled = false;
+  $("levels").replaceChildren();
+  ["Left", "Right", "Case"].forEach((name, i) => {
+    const cell = document.createElement("div");
+    const percent = document.createElement("strong");
+    const bar = document.createElement("progress");
+    bar.max = 100;
+    bar.setAttribute("aria-label", name + " battery");
+    const valid = d[name] >= 0 && d[name] <= 5;
+    bar.value = valid ? d[name] * 20 : 0;
+    percent.textContent = valid ? bar.value + "%" : "—";
+    cell.append(percent, name + (d.Charging[i] ? " ⚡" : ""), bar);
+    $("levels").append(cell);
+  });
+  $("stamp").textContent =
+    "Updated " +
+    new Date().toLocaleTimeString() +
+    " · 20% steps · Case shows last known charge";
+  const detail = d.ANC === "manual" ? String(d.Manual) : d.ANC;
+  noiseButtons.forEach((b) =>
+    b.setAttribute(
+      "aria-pressed",
+      String(
+        b.dataset.mode === d.Mode ||
+          (d.Mode === "anc" && b.dataset.mode === detail),
+      ),
+    ),
+  );
+  const description = {
+    manual: "Manual level " + d.Manual,
+    adaptive:
+      "Adaptive" +
+      (d.Adaptive > 0 && d.Adaptive <= 5 ? " · " + d.Adaptive + "/5" : ""),
+    transport: "Transportation",
+  };
+  $("activeMode").textContent =
+    {
+      anc: "ANC on · " + (description[d.ANC] || "Unknown"),
+      off: "Noise cancellation off",
+      transparency: "Transparency on",
+    }[d.Mode] || "Unknown mode";
+  hearID = d.HearID;
+  $("applyEq").disabled = hearID;
+  $("eqActions")
+    .querySelectorAll("button:not(#readEq):not(#applyEq)")
+    .forEach((b) => (b.disabled = hearID));
+  bands.forEach((b) => (b.input.disabled = hearID));
+  if (d.HearID)
+    $("eqNote").textContent = "Turn off HearID in Soundcore to use custom EQ.";
+  if (force || !dirty) {
+    dirty = false;
+    const outside = d.EQ.some((v) => Math.abs(v) > 60);
+    curve(
+      outside ? flat : d.EQ,
+      d.HearID
+        ? "Turn off HearID in Soundcore to use custom EQ."
+        : outside
+          ? "Outside ±6 dB. Showing a flat preview."
+          : "Current earbud curve. Apply EQ saves changes.",
+    );
+    if (outside) $("applyEq").disabled = true;
+  }
+}
+function preset(gains, name) {
+  dirty = true;
+  $("applyEq").disabled = hearID;
+  curve(gains, name + " preview. Choose Apply EQ to send it.");
+}
+$("myEq").onclick = () => preset(myEQ, "My EQ");
+$("previous").onclick = () => preset(previousEQ, "Previous tuning");
+$("flat").onclick = () => preset(flat, "Flat");
+$("readEq").onclick = () =>
+  run(async () => {
+    updateSound(await api("read"), true);
+    say("Read current sound settings.");
+  });
+function writeSound(change) {
+  run(async () => {
+    say("Saving and checking earbuds…");
+    const d = await api("sound", {}, JSON.stringify(change));
+    updateSound(d, !!change.Gains);
+    say(change.Gains ? "EQ saved and verified." : "Noise control verified.");
+  });
+}
+noiseButtons.forEach(
+  (b) => (b.onclick = () => writeSound({ Mode: b.dataset.mode })),
+);
+$("applyEq").onclick = () =>
+  writeSound({ Gains: bands.map((b) => +b.input.value) });
+setInterval(() => {
+  if (!current || busy || document.hidden || $("confirm").open) return;
+  run(async () => {
+    try {
+      updateSound(await api("read"));
+    } catch (e) {
+      $("stamp").textContent = "Disconnected · Showing last known values";
+      $("sound").disabled = true;
+      throw e;
+    }
+  });
+}, 60000);
 $("refresh").click();
